@@ -609,77 +609,75 @@ export default function Home() {
 
         {/* About Section */}
         <Section id="about" badge="Overview" title="About Me" subtitle="My background, academic journey, and engineering mindset.">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <div className="glass-card p-6 sm:p-8">
-                <h3 className="font-head text-xl font-semibold text-ink sm:text-2xl">
-                  Engineering Intelligent Digital Experiences
-                </h3>
-                <div className="mt-4 whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-ink/85 space-y-4">
-                  {p.about || (
-                    <p className="text-mute">
-                      Passionate about exploring emerging technologies, developing practical software
-                      solutions, and creating intuitive user experiences.
-                    </p>
-                  )}
-                </div>
+          <div className="space-y-6">
+            <div className="glass-card p-6 sm:p-8">
+              <h3 className="font-head text-xl font-semibold text-ink sm:text-2xl">
+                Engineering Intelligent Digital Experiences
+              </h3>
+              <div className="mt-4 whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-ink/85 space-y-4">
+                {p.about || (
+                  <p className="text-mute">
+                    Passionate about exploring emerging technologies, developing practical software
+                    solutions, and creating intuitive user experiences.
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="space-y-4 lg:col-span-5">
-              {p.education_summary && (
-                <div className="glass-card p-5">
-                  <div className="flex items-center gap-2 text-sage">
-                    <GraduationCap size={18} />
-                    <h4 className="text-sm font-semibold uppercase tracking-wider">
-                      Academic Background
-                    </h4>
-                  </div>
-                  <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
-                    {p.education_summary}
-                  </p>
+            {p.education_summary && (
+              <div className="glass-card p-5">
+                <div className="flex items-center gap-2 text-sage">
+                  <GraduationCap size={18} />
+                  <h4 className="text-sm font-semibold uppercase tracking-wider">
+                    Academic Background
+                  </h4>
                 </div>
-              )}
+                <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
+                  {p.education_summary}
+                </p>
+              </div>
+            )}
 
-              {p.interests && (
-                <div className="glass-card p-5">
-                  <div className="flex items-center gap-2 text-sage">
-                    <Brain size={18} />
-                    <h4 className="text-sm font-semibold uppercase tracking-wider">
-                      Technical Interests
-                    </h4>
-                  </div>
-                  <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
-                    {p.interests}
-                  </p>
+            {p.interests && (
+              <div className="glass-card p-5">
+                <div className="flex items-center gap-2 text-sage">
+                  <Brain size={18} />
+                  <h4 className="text-sm font-semibold uppercase tracking-wider">
+                    Technical Interests
+                  </h4>
                 </div>
-              )}
+                <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
+                  {p.interests}
+                </p>
+              </div>
+            )}
 
-              {p.strengths && (
-                <div className="glass-card p-5">
-                  <div className="flex items-center gap-2 text-sage">
-                    <Sparkles size={18} />
-                    <h4 className="text-sm font-semibold uppercase tracking-wider">
-                      Core Strengths
-                    </h4>
-                  </div>
-                  <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
-                    {p.strengths}
-                  </p>
+            {p.strengths && (
+              <div className="glass-card p-5">
+                <div className="flex items-center gap-2 text-sage">
+                  <Sparkles size={18} />
+                  <h4 className="text-sm font-semibold uppercase tracking-wider">
+                    Core Strengths
+                  </h4>
                 </div>
-              )}
+                <p className="mt-2 text-xs sm:text-sm text-mute leading-relaxed whitespace-pre-wrap">
+                  {p.strengths}
+                </p>
+              </div>
+            )}
 
-              {p.resume_url && (
+            {p.resume_url && (
+              <div>
                 <a
                   href={p.resume_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn-o w-full justify-center !py-2.5 text-xs font-medium"
+                  className="btn btn-o w-full sm:w-auto justify-center !py-2.5 text-xs font-medium"
                 >
                   <Download size={15} /> Download Full Resume
                 </a>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </Section>
 
