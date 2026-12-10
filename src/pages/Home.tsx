@@ -196,7 +196,7 @@ function Hero({
         mouseX.set(e.clientX / window.innerWidth - 0.5)
         mouseY.set(e.clientY / window.innerHeight - 0.5)
       }}
-      className={`relative ${GLOBAL_CONTAINER} flex min-h-[90vh] items-center pt-28 pb-16 lg:min-h-screen lg:pt-32`}
+      className={`relative ${GLOBAL_CONTAINER} pt-28 pb-16 lg:pb-20`}
     >
       <div className="grid w-full items-center gap-12 lg:grid-cols-12 lg:gap-8">
         {/* Left Column: Hero Content */}
