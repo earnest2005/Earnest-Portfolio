@@ -654,9 +654,9 @@ export default function Admin() {
   )
 
   return (
-    <div className="flex min-h-screen bg-paper">
+    <div className="flex h-dvh overflow-hidden bg-paper">
       {/* Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-white/[0.06] bg-surfaceAlt flex flex-col justify-between p-5">
+      <aside className="w-64 h-full shrink-0 overflow-y-auto border-r border-white/[0.06] bg-surfaceAlt flex flex-col justify-between p-5">
         <div className="space-y-6">
           {/* Logo & Brand */}
           <div className="flex items-center gap-2.5 px-2">
@@ -725,7 +725,7 @@ export default function Admin() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-auto p-8 lg:p-10">
+      <main className="min-w-0 flex-1 h-full overflow-y-auto overflow-x-hidden p-8 lg:p-10">
         <div className="mx-auto max-w-5xl">
           <Routes>
             <Route index element={<Dash />} />
