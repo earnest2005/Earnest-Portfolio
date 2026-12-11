@@ -78,9 +78,9 @@ function Section({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.55, ease: [0.25, 0.1, 0.25, 1] }}
-      className={`${GLOBAL_CONTAINER} py-20 sm:py-24`}
+      className={`${GLOBAL_CONTAINER} py-10 sm:py-12`}
     >
-      <div className="mb-12">
+      <div className="mb-8 sm:mb-10">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-sage/30 bg-sage/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sage">
           <span className="h-1.5 w-1.5 rounded-full bg-sage" />
           {badge}
@@ -196,7 +196,7 @@ function Hero({
         mouseX.set(e.clientX / window.innerWidth - 0.5)
         mouseY.set(e.clientY / window.innerHeight - 0.5)
       }}
-      className={`relative ${GLOBAL_CONTAINER} pt-28 pb-16 lg:pb-20`}
+      className={`relative ${GLOBAL_CONTAINER} pt-28 pb-10 sm:pb-12`}
     >
       <div className="grid w-full items-center gap-12 lg:grid-cols-12 lg:gap-8">
         {/* Left Column: Hero Content */}
