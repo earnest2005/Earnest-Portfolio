@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { NavLink, Route, Routes, Navigate, Link } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -7,8 +7,7 @@ import {
   Inbox,
   Layers,
   ExternalLink,
-  ChevronUp,
-  ChevronDown,
+  GripVertical,
   Plus,
   Trash2,
   Edit3,
@@ -281,6 +280,19 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
   const [rows, setRows] = useState<R[]>([])
   const [editing, setEditing] = useState<R | null>(null)
   const [loading, setLoading] = useState(true)
+  const [dragIdx, setDragIdx] = useState<number | null>(null)
+  const [dropBoundary, setDropBoundary] = useState<number | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const dragStateRef = useRef<{ dragIdx: number | null; dropBoundary: number | null }>({
+    dragIdx: null,
+    dropBoundary: null
+  })
+
+  const clearDrag = useCallback(() => {
+    dragStateRef.current = { dragIdx: null, dropBoundary: null }
+    setDragIdx(null)
+    setDropBoundary(null)
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -291,16 +303,32 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
 
   useEffect(() => {
     setEditing(null)
+    clearDrag()
     load()
-  }, [load])
+  }, [load, clearDrag])
 
-  const move = async (i: number, d: number) => {
-    const a = rows[i],
-      b = rows[i + d]
-    if (!b) return
-    await supabase.from(table).update({ sort_order: b.sort_order }).eq('id', a.id)
-    await supabase.from(table).update({ sort_order: a.sort_order }).eq('id', b.id)
-    load()
+  const reorder = async (fromIndex: number, boundary: number) => {
+    if (boundary === fromIndex || boundary === fromIndex + 1) return
+    const toIndex = boundary > fromIndex ? boundary - 1 : boundary
+    const reordered = [...rows]
+    const [moved] = reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, moved)
+
+    const next = reordered.map((r, idx) => ({ ...r, sort_order: idx + 1 }))
+    setRows(next)
+
+    const updates = reordered
+      .map((r, idx) => ({ id: r.id, prevOrder: r.sort_order, nextOrder: idx + 1 }))
+      .filter((u) => u.prevOrder !== u.nextOrder)
+
+    const results = await Promise.all(
+      updates.map((u) => supabase.from(table).update({ sort_order: u.nextOrder }).eq('id', u.id))
+    )
+    const failed = results.find((res) => res.error)
+    if (failed?.error) {
+      say(failed.error.message)
+      load()
+    }
   }
 
   const del = async (r: R) => {
@@ -384,30 +412,128 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
             No entries found. Click "+ Add New {c.label}" to create one.
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
-            {rows.map((r, i) => (
+          <div
+            ref={listRef}
+            className="divide-y divide-white/[0.06]"
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                dragStateRef.current.dropBoundary = null
+                setDropBoundary(null)
+              }
+            }}
+            onDragOver={(e) => {
+              if (dragStateRef.current.dragIdx !== null) e.preventDefault()
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              const { dragIdx: from, dropBoundary: to } = dragStateRef.current
+              clearDrag()
+              if (from !== null && to !== null) {
+                reorder(from, to)
+              }
+            }}
+          >
+            {rows.map((r, i) => {
+              const isDragging = dragIdx === i
+              const isValidDrop =
+                dropBoundary !== null &&
+                dragIdx !== null &&
+                dropBoundary !== dragIdx &&
+                dropBoundary !== dragIdx + 1
+              const showTopIndicator = isValidDrop && dropBoundary === i
+              const showBottomIndicator =
+                isValidDrop && i === rows.length - 1 && dropBoundary === rows.length
+
+              return (
               <div
                 key={r.id}
-                className="flex items-center gap-3 p-4 transition-colors hover:bg-white/[0.03]"
+                draggable
+                onDragStart={(e) => {
+                  dragStateRef.current = { dragIdx: i, dropBoundary: null }
+                  setDragIdx(i)
+                  setDropBoundary(null)
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', String(r.id))
+                }}
+                onDragOver={(e) => {
+                  const activeDrag = dragStateRef.current.dragIdx
+                  if (activeDrag === null) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  const boundary = e.clientY < rect.top + rect.height / 2 ? i : i + 1
+                  if (boundary === activeDrag || boundary === activeDrag + 1) {
+                    if (dragStateRef.current.dropBoundary !== null) {
+                      dragStateRef.current.dropBoundary = null
+                      setDropBoundary(null)
+                    }
+                  } else if (dragStateRef.current.dropBoundary !== boundary) {
+                    dragStateRef.current.dropBoundary = boundary
+                    setDropBoundary(boundary)
+                  }
+                }}
+                onDragEnd={clearDrag}
+                className={`relative flex items-center gap-3 p-4 transition-colors cursor-grab active:cursor-grabbing ${
+                  isDragging ? 'opacity-40 bg-white/[0.04]' : 'hover:bg-white/[0.03]'
+                }`}
               >
-              {/* Reorder Buttons */}
-              <div className="flex flex-col gap-0.5">
-                <button
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                  aria-label="Move up"
-                  className="flex h-5 w-5 items-center justify-center rounded text-mute hover:bg-white/[0.08] hover:text-ink disabled:opacity-20"
-                >
-                  <ChevronUp size={14} />
-                </button>
-                <button
-                  disabled={i === rows.length - 1}
-                  onClick={() => move(i, 1)}
-                  aria-label="Move down"
-                  className="flex h-5 w-5 items-center justify-center rounded text-mute hover:bg-white/[0.08] hover:text-ink disabled:opacity-20"
-                >
-                  <ChevronDown size={14} />
-                </button>
+              {showTopIndicator && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -top-px z-10 h-0.5 bg-sage shadow-[0_0_8px_rgba(146,119,224,0.85)]"
+                />
+              )}
+              {showBottomIndicator && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-0.5 bg-sage shadow-[0_0_8px_rgba(146,119,224,0.85)]"
+                />
+              )}
+
+              {/* Drag Handle */}
+              <div
+                aria-label="Drag to reorder"
+                title="Drag to reorder"
+                onTouchStart={(e) => {
+                  if (e.touches.length !== 1) return
+                  dragStateRef.current = { dragIdx: i, dropBoundary: null }
+                  setDragIdx(i)
+                  setDropBoundary(null)
+                }}
+                onTouchMove={(e) => {
+                  const activeDrag = dragStateRef.current.dragIdx
+                  if (activeDrag === null || !listRef.current || !e.touches[0]) return
+                  const y = e.touches[0].clientY
+                  const itemEls = Array.from(listRef.current.children) as HTMLElement[]
+                  let boundary: number | null = null
+                  for (let idx = 0; idx < itemEls.length; idx++) {
+                    const rect = itemEls[idx].getBoundingClientRect()
+                    if (y >= rect.top && y <= rect.bottom) {
+                      boundary = y < rect.top + rect.height / 2 ? idx : idx + 1
+                      break
+                    }
+                  }
+                  if (boundary === null || boundary === activeDrag || boundary === activeDrag + 1) {
+                    if (dragStateRef.current.dropBoundary !== null) {
+                      dragStateRef.current.dropBoundary = null
+                      setDropBoundary(null)
+                    }
+                  } else if (dragStateRef.current.dropBoundary !== boundary) {
+                    dragStateRef.current.dropBoundary = boundary
+                    setDropBoundary(boundary)
+                  }
+                }}
+                onTouchEnd={() => {
+                  const { dragIdx: from, dropBoundary: to } = dragStateRef.current
+                  clearDrag()
+                  if (from !== null && to !== null) {
+                    reorder(from, to)
+                  }
+                }}
+                onTouchCancel={clearDrag}
+                className="flex h-8 w-5 shrink-0 items-center justify-center text-mute/70 hover:text-ink touch-none select-none"
+              >
+                <GripVertical size={15} />
               </div>
 
               {/* Title & Info */}
@@ -435,6 +561,7 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
                   <Link
                     to={`/${table === 'posts' ? 'blog' : 'projects'}/${r.slug}`}
                     target="_blank"
+                    draggable={false}
                     title="Preview on site"
                     className="flex h-8 w-8 items-center justify-center rounded-lg text-mute hover:bg-sage/15 hover:text-sage"
                   >
@@ -459,7 +586,8 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
                 </button>
               </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
