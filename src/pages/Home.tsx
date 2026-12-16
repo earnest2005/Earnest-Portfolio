@@ -25,12 +25,15 @@ import {
   AlertCircle,
   Menu,
   X,
-  ArrowUp
+  ArrowUp,
+  Play
 } from 'lucide-react'
 import { usePortfolioData, getCachedPhotoUrl, type Row } from '../lib/data'
 import { supabase } from '../lib/supabase'
+import { getProjectVideoSource } from '../lib/video'
 import CinematicIntro from '../components/CinematicIntro'
 import IntroErrorBoundary from '../components/IntroErrorBoundary'
+import VideoDemoModal from '../components/VideoDemoModal'
 
 const NAV_ITEMS = [
   { id: 'about', label: 'About' },
@@ -405,6 +408,7 @@ export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [contactStatus, setContactStatus] = useState<'' | 'sending' | 'sent' | 'error'>('')
   const [showScrollTop, setShowScrollTop] = useState(false)
+  const [activeVideoProject, setActiveVideoProject] = useState<Row | null>(null)
 
   // Track active section on scroll
   useEffect(() => {
@@ -797,8 +801,8 @@ export default function Home() {
                       </p>
                     )}
 
-                    <div className="mt-4 flex items-center justify-between border-t border-sage2/20 pt-4 text-xs font-medium">
-                      <div className="flex gap-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sage2/20 pt-4 text-xs font-medium">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         {project.github_url && (
                           <a
                             href={project.github_url}
@@ -818,6 +822,15 @@ export default function Home() {
                           >
                             <ExternalLink size={13} /> Demo
                           </a>
+                        )}
+                        {getProjectVideoSource(project) && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveVideoProject(project)}
+                            className="inline-flex items-center gap-1 text-sage hover:underline"
+                          >
+                            <Play size={13} /> Watch Demo
+                          </button>
                         )}
                       </div>
 
@@ -1204,6 +1217,14 @@ export default function Home() {
         >
           <ArrowUp size={18} />
         </button>
+      )}
+
+      {/* Project Demo Video Modal */}
+      {activeVideoProject && (
+        <VideoDemoModal
+          project={activeVideoProject}
+          onClose={() => setActiveVideoProject(null)}
+        />
       )}
     </div>
   )

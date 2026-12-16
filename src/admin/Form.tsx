@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { uploadFile } from '../lib/supabase'
+import { useRef, useState } from 'react'
+import { uploadFile, removeProjectVideoIfUnused } from '../lib/supabase'
 import { SKILL_CATS, type F } from './config'
 import { UploadCloud, FileText, Check, AlertCircle, Loader2 } from 'lucide-react'
+import ProjectVideoField from './ProjectVideoField'
 
 export default function Form({
   fields,
@@ -20,6 +21,7 @@ export default function Form({
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [uploadingField, setUploadingField] = useState<string | null>(null)
+  const sessionUploadedVideoPaths = useRef<string[]>([])
 
   const handleFileUpload = async (key: string, file?: File) => {
     if (!file) return
@@ -52,14 +54,35 @@ export default function Form({
       return
     }
 
+    const hasVideoField = fields.some((f) => f.t === 'video')
+    if (hasVideoField && values.demo_video_url && !values.demo_video_type) {
+      setErr('Please enter a valid YouTube, YouTube Shorts, or Vimeo URL, or choose No demo video.')
+      return
+    }
+
     setBusy(true)
     try {
       await onSave(published === undefined ? values : { ...values, published })
+      const finalPath = values.demo_video_path
+      const unusedSessionPaths = sessionUploadedVideoPaths.current.filter((p) => p && p !== finalPath)
+      if (unusedSessionPaths.length) {
+        await Promise.all(unusedSessionPaths.map((p) => removeProjectVideoIfUnused(p, values.id)))
+      }
+      sessionUploadedVideoPaths.current = []
     } catch (e: any) {
       setErr(e.message || 'Failed to save record')
     } finally {
       setBusy(false)
     }
+  }
+
+  const handleCancel = async () => {
+    const unsavedPaths = sessionUploadedVideoPaths.current.filter((p) => p && p !== init.demo_video_path)
+    if (unsavedPaths.length) {
+      await Promise.all(unsavedPaths.map((p) => removeProjectVideoIfUnused(p, init.id)))
+    }
+    sessionUploadedVideoPaths.current = []
+    onCancel?.()
   }
 
   return (
@@ -75,6 +98,24 @@ export default function Form({
         {fields.map((f) => {
           const val = values[f.k] ?? ''
           const isUploading = uploadingField === f.k
+
+          if (f.t === 'video') {
+            return (
+              <ProjectVideoField
+                key={f.k}
+                values={values}
+                busy={busy}
+                onBusyChange={setBusy}
+                onUpdateFields={(patch) => setValues((s) => ({ ...s, ...patch }))}
+                onTrackSessionUpload={(path) => {
+                  if (!sessionUploadedVideoPaths.current.includes(path)) {
+                    sessionUploadedVideoPaths.current.push(path)
+                  }
+                }}
+                onError={(msg) => setErr(msg)}
+              />
+            )
+          }
 
           return (
             <div key={f.k} className="space-y-1.5">
@@ -236,7 +277,7 @@ export default function Form({
           <button
             type="button"
             disabled={busy}
-            onClick={onCancel}
+            onClick={handleCancel}
             className="btn btn-ghost"
           >
             Cancel

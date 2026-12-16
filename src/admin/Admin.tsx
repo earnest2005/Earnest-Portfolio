@@ -24,7 +24,7 @@ import {
   Eye
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import { supabase, removeProjectVideoIfUnused } from '../lib/supabase'
 import { CFG, PROFILE } from './config'
 import Form from './Form'
 
@@ -334,11 +334,15 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
   const del = async (r: R) => {
     if (!confirm('Delete this entry permanently?')) return
     const { error } = await supabase.from(table).delete().eq('id', r.id)
+    if (!error && table === 'projects' && r.demo_video_path) {
+      await removeProjectVideoIfUnused(r.demo_video_path, r.id)
+    }
     say(error ? error.message : 'Entry deleted')
     load()
   }
 
   const save = async (v: R) => {
+    const prevVideoPath = table === 'projects' ? (editing?.demo_video_path as string | undefined) : undefined
     const payload = { ...v }
     if (!payload.id) {
       payload.sort_order = (rows[rows.length - 1]?.sort_order ?? 0) + 1
@@ -354,6 +358,9 @@ function Manager({ table, say }: { table: string; say: (m: string) => void }) {
       : await supabase.from(table).insert(payload)
 
     if (error) throw error
+    if (table === 'projects' && prevVideoPath && prevVideoPath !== payload.demo_video_path) {
+      await removeProjectVideoIfUnused(prevVideoPath, payload.id)
+    }
     say('Record saved')
     setEditing(null)
     load()

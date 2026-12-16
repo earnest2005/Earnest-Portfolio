@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Github, ExternalLink, Calendar, Tag } from 'lucide-react'
+import { ArrowLeft, Github, ExternalLink, Calendar, Tag, Play } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Row } from '../lib/data'
+import { getProjectVideoSource } from '../lib/video'
+import VideoDemoModal from '../components/VideoDemoModal'
 
 export default function Detail({ table }: { table: string }) {
   const { slug } = useParams()
   const [record, setRecord] = useState<Row | null | undefined>(undefined)
+  const [showVideo, setShowVideo] = useState(false)
 
   useEffect(() => {
     supabase
@@ -51,6 +54,7 @@ export default function Detail({ table }: { table: string }) {
 
   const image = record.image_url || record.cover_url
   const content = record.details || record.content || record.description
+  const hasDemoVideo = table === 'projects' && Boolean(getProjectVideoSource(record))
 
   return (
     <div className="min-h-screen bg-paper py-12 px-6">
@@ -111,7 +115,7 @@ export default function Detail({ table }: { table: string }) {
           </div>
         </div>
 
-        {(record.github_url || record.demo_url) && (
+        {(record.github_url || record.demo_url || hasDemoVideo) && (
           <div className="mt-8 flex flex-wrap gap-3">
             {record.github_url && (
               <a
@@ -133,9 +137,22 @@ export default function Detail({ table }: { table: string }) {
                 <ExternalLink size={16} /> Open Live Demo
               </a>
             )}
+            {hasDemoVideo && (
+              <button
+                type="button"
+                className="btn btn-p"
+                onClick={() => setShowVideo(true)}
+              >
+                <Play size={16} /> Watch Demo
+              </button>
+            )}
           </div>
         )}
       </article>
+
+      {showVideo && (
+        <VideoDemoModal project={record} onClose={() => setShowVideo(false)} />
+      )}
     </div>
   )
 }
